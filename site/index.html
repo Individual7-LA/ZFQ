@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zfq: Zip-Friendly Quantization</title>
+<meta name="claude:search" content="Research project page for zfq, a language-model weight quantizer with Huffman compression and a C engine for laptop CPUs. It shows how the method works, headline results, a quality-versus-size chart, a benchmark table of perplexity and HellaSwag against llama.cpp and ik_llama.cpp, speed and memory figures, honest caveats and a citation block. Similar to an academic paper's project website.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#5d5d5d,#a9a9a9);--line:light-dark(#dcdcdc,#2c2c2c);--red:#e4002b;--red2:light-dark(#e4002b,#ff4d6a);--soft:light-dark(#f4f4f4,#181818);--ik:light-dark(#111,#d8d8d8);--ll:light-dark(#9a9a9a,#777)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.05;margin:0 0 .5em}
+h1{font-size:clamp(40px,6vw,72px);font-weight:800;font-stretch:112%;letter-spacing:-.01em}
+h2{font-size:clamp(30px,4vw,46px);font-weight:800;font-stretch:112%;max-width:22ch}
+h3{font-size:21px;font-weight:600}
+p{margin:0 0 1em;max-width:66ch}
+a{color:inherit}
+img{max-width:100%;display:block}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.band{padding-block:clamp(48px,7vw,96px);padding-inline:max(5vw,16px);border-top:6px solid var(--ink)}
+.wrap{max-width:1240px;margin:0 auto}
+.mut{color:var(--mut)}
+.lede{font-size:clamp(18px,2vw,21px)}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border:2px solid var(--ink);font:700 16px "Source Sans 3",sans-serif;text-decoration:none;border-radius:0;background:transparent;color:inherit;cursor:pointer}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+a:focus-visible,button:focus-visible{outline:3px solid var(--red2);outline-offset:3px}
+nav{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{display:flex;align-items:center;gap:22px;max-width:1240px;margin:0 auto;padding:10px max(5vw,16px)}
+nav .logo{font:800 22px Archivo,sans-serif;font-stretch:112%;text-decoration:none;flex:none}
+nav .logo span{color:var(--red2)}
+nav .links{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;flex:1}
+nav .links a{flex:none;text-decoration:none;font-weight:600;font-size:15px;color:var(--mut);padding:6px 0}
+nav .links a:hover{color:var(--ink)}
+#fill{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--red)}
+@media(max-width:700px){nav .links{display:none}}
+header{padding:clamp(36px,6vw,80px) max(5vw,16px) 28px}
+.kicker{font-weight:700;color:var(--red2);margin-bottom:10px}
+.authors{font-size:18px;margin:14px 0 4px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 0}
+figure{margin:0}
+.fig{padding:0 max(5vw,16px) 8px}
+.fig img{width:100%;border:1px solid var(--line);background:#fff}
+figcaption{font-style:italic;color:var(--mut);font-size:15px;margin-top:10px;max-width:none}
+.abs{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:24px 48px}
+@media(max-width:800px){.abs{grid-template-columns:minmax(0,1fr)}}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);margin-top:28px}
+.stat{padding:22px 20px 10px 0;border-right:1px solid var(--line);margin-right:20px}
+.stat:last-child{border:0}
+.stat .n{font:800 clamp(38px,4.6vw,60px)/1 Archivo,sans-serif;font-stretch:112%}
+.stat .n.r{color:var(--red2)}
+.stat p{font-size:15.5px;margin:10px 0 0}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:nth-child(2){border:0}}
+@media(max-width:440px){.stats{grid-template-columns:minmax(0,1fr)}.stat{border:0;border-bottom:1px solid var(--line);margin:0}}
+.chart{margin-top:24px}
+#kl{width:100%;height:380px;display:block}
+#kl text{font:13px "Source Sans 3",sans-serif;fill:var(--mut)}
+#kl .lab{font-weight:700;font-size:14px}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px;margin-top:8px}
+.key i{display:inline-block;width:22px;height:4px;vertical-align:middle;margin-right:6px}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.grp td{font:800 15px Archivo,sans-serif;font-stretch:112%;padding-top:22px;border-bottom:1px solid var(--ink)}
+tr.zfq td:first-child{color:var(--red2);font-weight:700}
+td b{color:var(--red2)}
+.pend{color:var(--mut);font-style:italic}
+.live{display:inline-block;font-size:14px;font-weight:700;color:var(--red2);margin-left:10px;vertical-align:middle}
+.bars{display:grid;gap:10px;margin-top:20px}
+.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 4.5em;gap:12px;align-items:center;font-size:15.5px}
+.bar .t{height:22px;background:var(--soft)}
+.bar .t i{display:block;height:100%;background:var(--ik)}
+.bar.z .t i{background:var(--red)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+@media(max-width:560px){.bar{grid-template-columns:minmax(0,1fr) 4em}.bar .t{grid-column:1/-1;order:3}}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+ul.cav{padding:0;list-style:none;margin:0;display:grid;gap:14px;max-width:78ch}
+ul.cav li{padding-left:22px;position:relative}
+ul.cav li::before{content:"";position:absolute;left:0;top:.6em;width:10px;height:10px;background:var(--red)}
+pre{background:var(--soft);padding:18px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;border-left:4px solid var(--red)}
+footer{padding:28px max(5vw,16px);border-top:1px solid var(--line);font-size:15px;color:var(--mut)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack tr.grp{border:0}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mut);font-size:13px}.stack tr.grp td{padding-inline-start:0}.stack tr.grp td::before{content:none}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav><div class="in" style="position:relative">
+<a class="logo" href="#top">zfq<span>.</span></a>
+<div class="links"><a href="#idea">The idea</a><a href="#results">Quality vs size</a><a href="#bench">Benchmarks</a><a href="#speed">Speed</a><a href="#limits">Limits</a><a href="#cite">Cite</a></div>
+<a class="btn pri" href="https://github.com/Individual7-LA/ZFQ" style="min-height:38px;font-size:15px">Code</a>
+<div id="fill"></div></div></nav>
+
+<header id="top"><div class="wrap">
+<div class="kicker">Open research · December 2026</div>
+<h1>zfq: Zip-Friendly Quantization</h1>
+<p class="lede">Smaller language models that still read well, packed like a zip file and run by a small C engine on a laptop CPU with no GPU.</p>
+<div class="authors"><b>Jackson Cole</b> <span class="mut">· independent, self-taught</span></div>
+<div class="acts"><a class="btn pri" href="https://github.com/Individual7-LA/ZFQ">Code on GitHub</a><a class="btn" href="#bench">Benchmarks</a><a class="btn" href="#cite">Cite</a></div>
+</div></header>
+
+<figure class="fig" id="idea"><div class="wrap">
+<img src="zfq-diagram.png" alt="Diagram of how zfq works: original 16-bit weights are quantized to 3 to 4 bits, Huffman-coded in groups of 8 rows, streamed from the SSD, and run by a C engine.">
+<figcaption>The idea, drawn: from 16-bit weights to text on a cheap laptop, in five steps.</figcaption>
+</div></figure>
+
+<section class="band" style="border-top:0"><div class="wrap abs">
+<h2 style="font-size:clamp(26px,3vw,34px)">Abstract</h2>
+<div>
+<p>Running a language model on an ordinary laptop means shrinking its weights. Most tools pick a fixed number of bits per weight and stop there. zfq adds a second step: after quantizing, it Huffman-codes the integer codes, the way a zip file does, so common values take fewer bits. Rare large values go on an exact side list instead of stretching the scale for everyone.</p>
+<p>The quantizer is GPTQ-style, tuned on a broad mix of practice text (Wikipedia and code). The C engine (<code>zfq2.c</code>) memory-maps the file, unpacks the codes once into RAM for speed or decodes them every token for the lowest memory, and runs the model with int8 math and AVX2 or AVX-512 kernels.</p>
+<p>On Qwen3-0.6B, at the same size, zfq damages the model 21 to 38% less than ik_llama.cpp by KL divergence on unseen text, and has 12 to 18% lower wikitext-2 perplexity at 2.8 and 3.3 bits. At about 4 bits it ties with ik_llama.cpp and beats llama.cpp IQ4_XS by 2.2% with a smaller file. HellaSwag differences are within noise at every size. Generation speed matches llama.cpp; reading the prompt is still about 2x slower.</p>
+</div>
+</div></section>
+
+<section class="band" id="headline"><div class="wrap">
+<h2>Results so far, in four numbers</h2>
+<p class="mut">All on one small model (Qwen3-0.6B), on a shared 4-core cloud machine, with the same evaluator for every tool.</p>
+<div class="stats">
+<div class="stat"><div class="n r">−18%</div><p>Wikitext-2 perplexity vs ik_llama.cpp at 2.8 bits (31.67 vs 38.39), and −12% at 3.3 bits (25.83 vs 29.33).</p></div>
+<div class="stat"><div class="n r">21–38%</div><p>Lower KL divergence than ik_llama.cpp at matched size, 2.8 to 4 bits, on unseen Python and Wikipedia text.</p></div>
+<div class="stat"><div class="n r">−22%</div><p>Perplexity vs llama.cpp IQ3_XXS (31.67 vs 40.38), with fewer bits: 2.85 per weight instead of 3.01.</p></div>
+<div class="stat"><div class="n">≈</div><p>Generation speed: 40 to 42 tokens/s, level with llama.cpp and ik_llama.cpp (4 threads).</p></div>
+</div>
+</div></section>
+
+<section class="band" id="results"><div class="wrap">
+<h2>Less damage than ik_llama.cpp at every size tested</h2>
+<p>KL divergence measures how far the shrunken model's next-word guesses drift from the original's. Lower is better. Every tool used the same mixed practice text (16 Wikipedia and 16 C++ sequences) and was scored on unseen Python.</p>
+<div class="chart"><svg id="kl" role="img" aria-label="Line chart of KL divergence against bits per weight. The zfq line sits below the ik_llama.cpp line at every size from 2.6 to 4 bits."></svg>
+<div class="key"><span><i style="background:var(--red)"></i>zfq (simple recipe)</span><span><i style="background:var(--ik)"></i>ik_llama.cpp, same practice text</span></div></div>
+<p class="mut" style="margin-top:14px;font-size:15px">Bits per weight count the linear layers only. The gap held on three separate draws of practice text and on a 4x longer evaluation (128 sequences), where the 95% ranges exclude zero.</p>
+<div class="bars" id="bars"></div>
+</div></section>
+
+<section class="band" id="bench"><div class="wrap">
+<h2>Standard benchmarks <span class="live" id="live">All 9 runs done</span></h2>
+<p>Wikitext-2 perplexity (64 chunks of 512 tokens, lower is better) and HellaSwag acc_norm (200 tasks, higher is better), one harness for every file. Best value at each size in red.</p>
+<div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Method</th><th>Format</th><th class="num">Bits / weight</th><th class="num">Perplexity ↓</th><th class="num">HellaSwag ↑</th></tr></thead><tbody></tbody></table></div>
+<p class="mut" style="margin-top:14px;font-size:15px">Perplexity differences under about 1% and HellaSwag differences of a few points are within noise at these sample sizes. The perplexity gaps at 2.8 bits (95% range 15–20%) and 3.3 bits (10–14%) are not.</p>
+</div></section>
+
+<section class="band" id="speed"><div class="wrap">
+<h2>Same generation speed, slower prompt reading</h2>
+<p>Qwen3-0.6B, 4 threads, 64-token prompt and 64 generated tokens, all engines timed in one sitting on the same shared VM (noise about ±15%). Median of 3 runs.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Engine and file</th><th class="num">File GB</th><th class="num">Prompt tok/s</th><th class="num">Generate tok/s</th><th class="num">Peak RAM MB</th></tr></thead><tbody id="spd"></tbody></table></div>
+<p class="mut" style="margin-top:14px;font-size:15px">“fast” unpacks the codes once into RAM; “low RAM” Huffman-decodes every token. llama.cpp and ik_llama.cpp keep the embedding at 6 bits; zfq stores it at about 4 bits, which helps its file size and speed.</p>
+</div></section>
+
+<section class="band" id="limits"><div class="wrap two">
+<div><h2>What this does not show yet</h2><p>These are early numbers. They are honest about what was measured, and narrow.</p></div>
+<ul class="cav">
+<li>One small model, Qwen3-0.6B. Larger models have not been tested.</li>
+<li>Everything ran on a shared cloud VM, not yet on a laptop.</li>
+<li>Benchmarks use subsets: 64 perplexity chunks and 200 HellaSwag tasks.</li>
+<li>Reading the prompt is about 2x slower than ik_llama.cpp and llama.cpp. Generation speed ties.</li>
+<li>zfq stores the embedding at lower precision, so size comparisons count linear layers only.</li>
+<li>zfq is sensitive to its practice text. Tuned on Wikipedia alone, it lost badly on code; it needs a broad mix.</li>
+</ul>
+</div></section>
+
+<section class="band" id="cite"><div class="wrap">
+<h2>Cite</h2>
+<pre id="bib">@misc{cole2026zfq,
+  title  = {zfq: Zip-Friendly Quantization},
+  author = {Cole, Jackson},
+  year   = {2026},
+  howpublished = {\url{https://github.com/Individual7-LA/ZFQ}}
+}</pre>
+<button class="btn" id="copy" type="button">Copy citation</button>
+</div></section>
+
+<footer><div class="wrap">zfq by Jackson Cole · <a href="https://github.com/Individual7-LA/ZFQ">github.com/Individual7-LA/ZFQ</a> · <span id="upd">Final benchmarks, 18 Dec 2026</span></div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Benchmarks: null = still running
+const BENCH=[
+ {g:"Unquantized",rows:[{m:"Qwen3-0.6B",f:"BF16",b:16,p:21.94,h:47.0}]},
+ {g:"About 2.8 to 3 bits",rows:[{m:"zfq",f:"zfq2",b:2.85,p:31.67,h:41.5,z:1},{m:"ik_llama.cpp",f:"IQ2_KL",b:2.81,p:38.39,h:42.0},{m:"llama.cpp",f:"IQ3_XXS",b:3.01,p:40.38,h:46.0}]},
+ {g:"About 3.3 bits",rows:[{m:"zfq",f:"zfq2",b:3.26,p:25.83,h:44.5,z:1},{m:"ik_llama.cpp",f:"IQ3_KS",b:3.27,p:29.33,h:42.5}]},
+ {g:"About 4 bits",rows:[{m:"zfq",f:"zfq2",b:3.96,p:23.13,h:45.0,z:1},{m:"ik_llama.cpp",f:"IQ4_KT",b:4.06,p:23.01,h:43.0},{m:"llama.cpp",f:"IQ4_XS",b:4.25,p:23.65,h:46.0}]}
+];
+const fmt=(v,d)=>v==null?'':v.toFixed(d);
+let html='',pend=0;
+for(const G of BENCH){
+ html+=`<tr class="grp"><td colspan="5">${esc(G.g)}</td></tr>`;
+ const ps=G.rows.map(r=>r.p).filter(v=>v!=null),hs=G.rows.map(r=>r.h).filter(v=>v!=null);
+ const bp=G.rows.length>1&&ps.length>1?Math.min(...ps):null,bh=G.rows.length>1&&hs.length>1?Math.max(...hs):null;
+ for(const r of G.rows){
+  const run=r.p==null;if(run)pend++;
+  const pc=run?'<span class="pend">running</span>':(r.p===bp?`<b>${fmt(r.p,2)}</b>`:fmt(r.p,2));
+  const hc=run?'':(r.h===bh?`<b>${fmt(r.h,1)}%</b>`:fmt(r.h,1)+'%');
+  html+=`<tr class="${r.z?'zfq':''}"><td>${esc(r.m)}</td><td>${esc(r.f)}</td><td class="num">${r.b==null?'':fmt(r.b,2)}</td><td class="num">${pc}</td><td class="num">${hc}</td></tr>`;
+ }
+}
+document.querySelector('#tbl tbody').innerHTML=html;
+document.getElementById('live').textContent=pend?`${pend} runs in progress`:'All 9 runs done';
+
+// Speed (speed_v2, one sitting)
+const SPD=[["llama.cpp IQ4_XS",.368,551,33.7,790],["ik_llama.cpp IQ4_KT",.357,452,36.6,455],["zfq 4-bit, fast",.304,243,40.0,443],["zfq 4-bit, low RAM",.304,188,11.9,376],["llama.cpp Q3_K_S",.323,450,33.4,524],["ik_llama.cpp IQ3_K",.287,614,40.9,388],["zfq 3.5-bit, fast",.266,288,41.8,394],["zfq 3.5-bit, low RAM",.266,245,12.2,316]];
+document.getElementById('spd').innerHTML=SPD.map(r=>`<tr class="${r[0].startsWith('zfq')?'zfq':''}"><td>${esc(r[0])}</td><td class="num">${r[1].toFixed(3)}</td><td class="num">${r[2]}</td><td class="num">${r[3].toFixed(1)}</td><td class="num">${r[4]}</td></tr>`).join('');
+
+// KL gap bars (128-sequence eval)
+const GAP=[["2.85 vs 2.81 bits, Python",38],["3.26 vs 3.27 bits, Python",30],["3.96 vs 4.06 bits, Python",24],["2.85 vs 2.81 bits, Wikipedia",33],["3.26 vs 3.27 bits, Wikipedia",30],["3.96 vs 4.06 bits, Wikipedia",21]];
+document.getElementById('bars').innerHTML='<h3 style="margin-top:20px">How much less damage than ik_llama.cpp, 128-sequence evaluation</h3>'+GAP.map(([l,v])=>`<div class="bar z"><span>${esc(l)}</span><div class="t"><i style="width:${v/40*100}%"></i></div><span class="v">−${v}%</span></div>`).join('');
+
+// KL curve (unseen Python, same mixed calibration)
+const Z=[[2.604,.586],[2.850,.389],[3.081,.260],[3.261,.190],[3.426,.151],[3.555,.130],[3.651,.117],[3.740,.093],[3.824,.086],[3.896,.083],[3.959,.073]];
+const K=[[2.805,.619],[3.272,.295],[4.123,.149],[4.356,.120],[5.275,.045]];
+const svg=document.getElementById('kl');
+function draw(){
+ const W=svg.clientWidth,H=svg.clientHeight,L=48,R=16,T=14,B=40;
+ const x=v=>L+(v-2.5)/(5.4-2.5)*(W-L-R),y=v=>T+(1-v/.65)*(H-T-B);
+ let s='';
+ for(const t of [0,.1,.2,.3,.4,.5,.6])s+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${L-8}" y="${y(t)+4}" text-anchor="end">${t.toFixed(1)}</text>`;
+ const step=W<520?1:.5;for(let b=3;b<=5.01;b+=step)s+=`<text x="${x(b)}" y="${H-B+20}" text-anchor="middle">${b}</text>`;
+ s+=`<text x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle">bits per weight (linear layers)</text>`;
+ const path=(P,c)=>`<polyline fill="none" stroke="${c}" stroke-width="3" points="${P.map(p=>x(p[0])+','+y(p[1])).join(' ')}"/>`+P.map(p=>`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="4" fill="${c}"/>`).join('');
+ s+=path(K,'var(--ik)')+path(Z,'var(--red)');
+ s+=`<text class="lab" x="${x(2.85)+10}" y="${y(.389)-6}" fill="var(--red2)" style="fill:var(--red2)">zfq</text><text class="lab" x="${x(3.272)+10}" y="${y(.295)-8}" style="fill:var(--ik)">ik_llama.cpp</text>`;
+ svg.innerHTML=s;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+// progress bar
+const fill=document.getElementById('fill');
+addEventListener('scroll',()=>{const h=document.documentElement;fill.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%'},{passive:true});
+
+document.getElementById('copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(document.getElementById('bib').textContent);e.target.textContent='Copied'}catch{e.target.textContent='Select the text to copy'}});
+}
+</script>
+</body>
+</html>

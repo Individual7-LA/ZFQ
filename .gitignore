@@ -1,0 +1,7 @@
+__pycache__/
+*.npz
+*.gguf
+*.zq2
+*.f16
+engine/zfq2
+bench/

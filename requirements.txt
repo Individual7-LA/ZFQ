@@ -1,0 +1,6 @@
+numpy>=2.0
+jax>=0.4
+tokenizers>=0.15
+pandas>=2.0
+pyarrow>=14
+gguf>=0.19
