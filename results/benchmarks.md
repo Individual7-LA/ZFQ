@@ -1,17 +1,18 @@
-| Method | Bits/weight (linears) | wikitext-2 PPL | HellaSwag acc_norm |
-|---|---|---|---|
-| BF16 (unquantized) | 16.00 | 21.936 | 47.0% (n=200) |
-| llama.cpp IQ4_XS | 4.25 | 23.653 | 46.0% (n=200) |
-| ik_llama.cpp IQ4_KT | 4.06 | 23.009 | 43.0% (n=200) |
-| zfq t5.0 | 3.96 | 23.129 | 45.0% (n=200) |
-| ik_llama.cpp IQ3_KS | 3.27 | 29.333 | 42.5% (n=200) |
-| zfq t3.25 | 3.26 | 25.827 | 44.5% (n=200) |
-| llama.cpp IQ3_XXS | 3.01 | 40.382 | 46.0% (n=200) |
-| zfq t2.75 | 2.85 | 31.671 | 41.5% (n=200) |
-| ik_llama.cpp IQ2_KL | 2.81 | 38.388 | 42.0% (n=200) |
-PPL zfq t2.75 vs ik_llama.cpp IQ2_KL: -17.50% CI [-19.53, -15.44]%; HellaSwag acc_norm -0.5 pts CI [-5.0, +4.0]
-PPL zfq t3.25 vs ik_llama.cpp IQ3_KS: -11.95% CI [-13.66, -10.27]%; HellaSwag acc_norm +2.0 pts CI [-2.0, +6.0]
-PPL zfq t5.0 vs ik_llama.cpp IQ4_KT: +0.52% CI [-0.63, +1.71]%; HellaSwag acc_norm +2.0 pts CI [-2.0, +6.0]
-PPL zfq t5.0 vs llama.cpp IQ4_XS: -2.22% CI [-3.29, -1.12]%; HellaSwag acc_norm -1.0 pts CI [-4.5, +2.5]
-PPL zfq t3.25 vs llama.cpp IQ3_XXS: -36.04% CI [-37.86, -34.13]%; HellaSwag acc_norm -1.5 pts CI [-6.5, +3.5]
-PPL zfq t2.75 vs llama.cpp IQ3_XXS: -21.57% CI [-23.59, -19.46]%; HellaSwag acc_norm -4.5 pts CI [-9.5, +0.5]
+| Method | Bits/weight | wikitext-2 PPL | hs | arc_e | arc_c | piqa | wino | avg |
+|---|---|---|---|---|---|---|---|---|
+| BF16 | 16.00 | 22.002 | 47.8 | 56.4 | 32.8 | 69.4 | 55.8 | 52.4 |
+| llama.cpp IQ4_XS | 4.25 | 23.771 | 48.4 | 56.2 | 32.2 | 68.0 | 55.0 | 52.0 |
+| zfq t6.4 | 4.24 | 22.785 | 45.8 | 55.0 | 30.4 | 68.6 | 57.8 | 51.5 |
+| ik_llama.cpp IQ4_KT | 4.06 | 23.248 | 47.8 | 51.4 | 30.8 | 68.2 | 53.6 | 50.4 |
+| zfq t5.38 | 4.05 | 23.131 | 48.6 | 55.2 | 30.0 | 69.8 | 54.0 | 51.5 |
+| ik_llama.cpp IQ3_KS | 3.27 | 29.150 | 46.2 | 48.8 | 29.4 | 63.4 | 54.2 | 48.4 |
+| zfq t3.25 | 3.26 | 25.449 | 48.0 | 51.2 | 29.2 | 66.2 | 53.4 | 49.6 |
+| llama.cpp IQ3_XXS | 3.01 | 41.900 | 45.8 | 44.2 | 27.8 | 62.0 | 51.2 | 46.2 |
+| zfq t2.92 | 3.01 | 27.072 | 44.2 | 47.2 | 27.2 | 65.2 | 54.4 | 47.6 |
+| ik_llama.cpp IQ2_KL | 2.81 | 38.447 | 44.8 | 39.6 | 21.8 | 62.0 | 49.4 | 43.5 |
+| zfq t2.69 | 2.80 | 30.403 | 46.4 | 43.0 | 26.4 | 60.6 | 55.2 | 46.3 |
+zfq t2.69 vs ik_llama.cpp IQ2_KL: PPL -20.92% [-22.39, -19.42]; all tasks pooled (2500 items) +2.80 pts [+0.92, +4.68]
+zfq t3.25 vs ik_llama.cpp IQ3_KS: PPL -12.70% [-13.79, -11.65]; all tasks pooled (2500 items) +1.20 pts [-0.48, +2.88]
+zfq t5.38 vs ik_llama.cpp IQ4_KT: PPL -0.50% [-1.19, +0.22]; all tasks pooled (2500 items) +1.16 pts [-0.20, +2.52]
+zfq t2.92 vs llama.cpp IQ3_XXS: PPL -35.39% [-36.81, -33.85]; all tasks pooled (2500 items) +1.44 pts [-0.40, +3.32]
+zfq t6.4 vs llama.cpp IQ4_XS: PPL -4.15% [-4.81, -3.49]; all tasks pooled (2500 items) -0.44 pts [-1.76, +0.88]

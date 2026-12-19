@@ -115,7 +115,7 @@ footer{padding:28px max(5vw,16px);border-top:1px solid var(--line);font-size:15p
 <div>
 <p>Running a language model on an ordinary laptop means shrinking its weights. Most tools pick a fixed number of bits per weight and stop there. zfq adds a second step: after quantizing, it Huffman-codes the integer codes, the way a zip file does, so common values take fewer bits. Rare large values go on an exact side list instead of stretching the scale for everyone.</p>
 <p>The quantizer is GPTQ-style, tuned on a broad mix of practice text (Wikipedia and code). The C engine (<code>zfq2.c</code>) memory-maps the file, unpacks the codes once into RAM for speed or decodes them every token for the lowest memory, and runs the model with int8 math and AVX2 or AVX-512 kernels.</p>
-<p>On Qwen3-0.6B, at the same size, zfq damages the model 21 to 38% less than ik_llama.cpp by KL divergence on unseen text, and has 12 to 18% lower wikitext-2 perplexity at 2.8 and 3.3 bits. At about 4 bits it ties with ik_llama.cpp and beats llama.cpp IQ4_XS by 2.2% with a smaller file. HellaSwag differences are within noise at every size. Generation speed matches llama.cpp; reading the prompt is still about 2x slower.</p>
+<p>On Qwen3-0.6B, at the same size, zfq damages the model 21 to 38% less than ik_llama.cpp by KL divergence on unseen text, and has 13 to 21% lower wikitext-2 perplexity than ik_llama.cpp at 2.8 and 3.3 bits. At about 4 bits it ties with ik_llama.cpp and beats llama.cpp IQ4_XS by 4% at the same size. Across five standard tasks (HellaSwag, ARC-Easy, ARC-Challenge, PIQA, Winogrande) zfq scores 2.8 points higher than ik_llama.cpp at 2.8 bits; at the other sizes the differences are within noise. Generation speed matches llama.cpp; reading the prompt is still about 2x slower.</p>
 </div>
 </div></section>
 
@@ -123,9 +123,9 @@ footer{padding:28px max(5vw,16px);border-top:1px solid var(--line);font-size:15p
 <h2>Results so far, in four numbers</h2>
 <p class="mut">All on one small model (Qwen3-0.6B), on a shared 4-core cloud machine, with the same evaluator for every tool.</p>
 <div class="stats">
-<div class="stat"><div class="n r">−18%</div><p>Wikitext-2 perplexity vs ik_llama.cpp at 2.8 bits (31.67 vs 38.39), and −12% at 3.3 bits (25.83 vs 29.33).</p></div>
+<div class="stat"><div class="n r">−21%</div><p>Wikitext-2 perplexity vs ik_llama.cpp at 2.8 bits (30.40 vs 38.45), and −13% at 3.3 bits (25.45 vs 29.15).</p></div>
 <div class="stat"><div class="n r">21–38%</div><p>Lower KL divergence than ik_llama.cpp at matched size, 2.8 to 4 bits, on unseen Python and Wikipedia text.</p></div>
-<div class="stat"><div class="n r">−22%</div><p>Perplexity vs llama.cpp IQ3_XXS (31.67 vs 40.38), with fewer bits: 2.85 per weight instead of 3.01.</p></div>
+<div class="stat"><div class="n r">−35%</div><p>Perplexity vs llama.cpp IQ3_XXS at the same 3.01 bits per weight (27.07 vs 41.90).</p></div>
 <div class="stat"><div class="n">≈</div><p>Generation speed: 40 to 42 tokens/s, level with llama.cpp and ik_llama.cpp (4 threads).</p></div>
 </div>
 </div></section>
@@ -140,10 +140,10 @@ footer{padding:28px max(5vw,16px);border-top:1px solid var(--line);font-size:15p
 </div></section>
 
 <section class="band" id="bench"><div class="wrap">
-<h2>Standard benchmarks <span class="live" id="live">All 9 runs done</span></h2>
-<p>Wikitext-2 perplexity (64 chunks of 512 tokens, lower is better) and HellaSwag acc_norm (200 tasks, higher is better), one harness for every file. Best value at each size in red.</p>
-<div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Method</th><th>Format</th><th class="num">Bits / weight</th><th class="num">Perplexity ↓</th><th class="num">HellaSwag ↑</th></tr></thead><tbody></tbody></table></div>
-<p class="mut" style="margin-top:14px;font-size:15px">Perplexity differences under about 1% and HellaSwag differences of a few points are within noise at these sample sizes. The perplexity gaps at 2.8 bits (95% range 15–20%) and 3.3 bits (10–14%) are not.</p>
+<h2>Standard benchmarks <span class="live" id="live">All 11 runs done</span></h2>
+<p>Wikitext-2 perplexity (128 chunks of 512 tokens, lower is better) and the average score on five tasks (HellaSwag, ARC-Easy, ARC-Challenge, PIQA, Winogrande; 500 items each, higher is better), one harness for every file. All three tools used the same practice text, which shares nothing with the test text. Best value at each size in red.</p>
+<div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Method</th><th>Format</th><th class="num">Bits / weight</th><th class="num">Perplexity ↓</th><th class="num">5-task avg ↑</th></tr></thead><tbody></tbody></table></div>
+<p class="mut" style="margin-top:14px;font-size:15px">Perplexity differences under about 1% and task differences of 1 to 2 points are within noise at these sample sizes. The perplexity gaps against ik_llama.cpp at 2.8 bits (95% range 19–22%) and 3.3 bits (12–14%), and against llama.cpp at 3 bits (34–37%) and 4.25 bits (3.5–4.8%), are not, and neither is zfq's 2.8-point task lead at 2.8 bits (0.9–4.7).</p>
 </div></section>
 
 <section class="band" id="speed"><div class="wrap">
@@ -158,7 +158,8 @@ footer{padding:28px max(5vw,16px);border-top:1px solid var(--line);font-size:15p
 <ul class="cav">
 <li>One small model, Qwen3-0.6B. Larger models have not been tested.</li>
 <li>Everything ran on a shared cloud VM, not yet on a laptop.</li>
-<li>Benchmarks use subsets: 64 perplexity chunks and 200 HellaSwag tasks.</li>
+<li>Benchmarks use subsets: 128 of the 583 perplexity chunks and the first 500 items of each task.</li>
+<li>The benchmark practice text is 16 sequences from the wikitext-2 train split and 16 from C++ code, with no overlap with any test text. An earlier round used practice text that included the start of the wikitext-2 test split; these numbers replace it.</li>
 <li>Reading the prompt is about 2x slower than ik_llama.cpp and llama.cpp. Generation speed ties.</li>
 <li>zfq stores the embedding at lower precision, so size comparisons count linear layers only.</li>
 <li>zfq is sensitive to its practice text. Tuned on Wikipedia alone, it lost badly on code; it needs a broad mix.</li>
@@ -176,17 +177,19 @@ footer{padding:28px max(5vw,16px);border-top:1px solid var(--line);font-size:15p
 <button class="btn" id="copy" type="button">Copy citation</button>
 </div></section>
 
-<footer><div class="wrap">zfq by Jackson Cole · <a href="https://github.com/Individual7-LA/ZFQ">github.com/Individual7-LA/ZFQ</a> · <span id="upd">Final benchmarks, 18 Dec 2026</span></div></footer>
+<footer><div class="wrap">zfq by Jackson Cole · <a href="https://github.com/Individual7-LA/ZFQ">github.com/Individual7-LA/ZFQ</a> · <span id="upd">Benchmarks updated 19 Dec 2026</span></div></footer>
 
 <script>
 {
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Benchmarks: null = still running
 const BENCH=[
- {g:"Unquantized",rows:[{m:"Qwen3-0.6B",f:"BF16",b:16,p:21.94,h:47.0}]},
- {g:"About 2.8 to 3 bits",rows:[{m:"zfq",f:"zfq2",b:2.85,p:31.67,h:41.5,z:1},{m:"ik_llama.cpp",f:"IQ2_KL",b:2.81,p:38.39,h:42.0},{m:"llama.cpp",f:"IQ3_XXS",b:3.01,p:40.38,h:46.0}]},
- {g:"About 3.3 bits",rows:[{m:"zfq",f:"zfq2",b:3.26,p:25.83,h:44.5,z:1},{m:"ik_llama.cpp",f:"IQ3_KS",b:3.27,p:29.33,h:42.5}]},
- {g:"About 4 bits",rows:[{m:"zfq",f:"zfq2",b:3.96,p:23.13,h:45.0,z:1},{m:"ik_llama.cpp",f:"IQ4_KT",b:4.06,p:23.01,h:43.0},{m:"llama.cpp",f:"IQ4_XS",b:4.25,p:23.65,h:46.0}]}
+ {g:"Unquantized",rows:[{m:"Qwen3-0.6B",f:"BF16",b:16,p:22.00,h:52.4}]},
+ {g:"About 2.8 bits",rows:[{m:"zfq",f:"zfq2",b:2.80,p:30.40,h:46.3,z:1},{m:"ik_llama.cpp",f:"IQ2_KL",b:2.81,p:38.45,h:43.5}]},
+ {g:"About 3 bits",rows:[{m:"zfq",f:"zfq2",b:3.01,p:27.07,h:47.6,z:1},{m:"llama.cpp",f:"IQ3_XXS",b:3.01,p:41.90,h:46.2}]},
+ {g:"About 3.3 bits",rows:[{m:"zfq",f:"zfq2",b:3.26,p:25.45,h:49.6,z:1},{m:"ik_llama.cpp",f:"IQ3_KS",b:3.27,p:29.15,h:48.4}]},
+ {g:"About 4 bits",rows:[{m:"zfq",f:"zfq2",b:4.05,p:23.13,h:51.5,z:1},{m:"ik_llama.cpp",f:"IQ4_KT",b:4.06,p:23.25,h:50.4}]},
+ {g:"About 4.25 bits",rows:[{m:"zfq",f:"zfq2",b:4.24,p:22.79,h:51.5,z:1},{m:"llama.cpp",f:"IQ4_XS",b:4.25,p:23.77,h:52.0}]}
 ];
 const fmt=(v,d)=>v==null?'':v.toFixed(d);
 let html='',pend=0;
@@ -202,7 +205,7 @@ for(const G of BENCH){
  }
 }
 document.querySelector('#tbl tbody').innerHTML=html;
-document.getElementById('live').textContent=pend?`${pend} runs in progress`:'All 9 runs done';
+document.getElementById('live').textContent=pend?`${pend} runs in progress`:'All 11 runs done';
 
 // Speed (speed_v2, one sitting)
 const SPD=[["llama.cpp IQ4_XS",.368,551,33.7,790],["ik_llama.cpp IQ4_KT",.357,452,36.6,455],["zfq 4-bit, fast",.304,243,40.0,443],["zfq 4-bit, low RAM",.304,188,11.9,376],["llama.cpp Q3_K_S",.323,450,33.4,524],["ik_llama.cpp IQ3_K",.287,614,40.9,388],["zfq 3.5-bit, fast",.266,288,41.8,394],["zfq 3.5-bit, low RAM",.266,245,12.2,316]];
