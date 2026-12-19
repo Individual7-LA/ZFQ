@@ -23,7 +23,7 @@ p{margin:0 0 1em;max-width:66ch}
 a{color:inherit}
 img{max-width:100%;display:block}
 pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
-.band{padding-block:clamp(48px,7vw,96px);padding-inline:max(5vw,16px);border-top:6px solid var(--ink)}
+.band{padding-block:clamp(44px,6vw,84px);padding-inline:max(5vw,16px);border-top:1px solid var(--line)}
 .wrap{max-width:1240px;margin:0 auto}
 .mut{color:var(--mut)}
 .lede{font-size:clamp(18px,2vw,21px)}
@@ -46,6 +46,11 @@ header{padding:clamp(36px,6vw,80px) max(5vw,16px) 28px}
 figure{margin:0}
 .fig{padding:0 max(5vw,16px) 8px}
 .fig img{width:100%;border:1px solid var(--line);background:#fff}
+:root[data-theme=dark] .fig img{filter:brightness(.85)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .fig img{filter:brightness(.85)}}
+@media(min-width:900px){#swipe{display:none}}
+#tbl{min-width:640px}#tbl th,#tbl td{padding-right:14px;white-space:nowrap}#tbl td:first-child,#tbl th:first-child{position:sticky;left:0;background:var(--bg)}#tbl td small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+@media(max-width:600px){#tbl{font-size:14px}#tbl th,#tbl td{padding-right:10px}}
 figcaption{font-style:italic;color:var(--mut);font-size:15px;margin-top:10px;max-width:none}
 .abs{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:24px 48px}
 @media(max-width:800px){.abs{grid-template-columns:minmax(0,1fr)}}
@@ -141,8 +146,8 @@ footer{padding:28px max(5vw,16px);border-top:1px solid var(--line);font-size:15p
 
 <section class="band" id="bench"><div class="wrap">
 <h2>Standard benchmarks <span class="live" id="live">All 11 runs done</span></h2>
-<p>Wikitext-2 perplexity (128 chunks of 512 tokens, lower is better) and the average score on five tasks (HellaSwag, ARC-Easy, ARC-Challenge, PIQA, Winogrande; 500 items each, higher is better), one harness for every file. All three tools used the same practice text, which shares nothing with the test text. Best value at each size in red.</p>
-<div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Method</th><th>Format</th><th class="num">Bits / weight</th><th class="num">Perplexity ↓</th><th class="num">5-task avg ↑</th></tr></thead><tbody></tbody></table></div>
+<p>Wikitext-2 perplexity (128 chunks of 512 tokens, lower is better) and accuracy on five tasks (HellaSwag, ARC-Easy, ARC-Challenge, PIQA, Winogrande; 500 items each, higher is better), with their average, one harness for every file. All three tools used the same practice text, which shares nothing with the test text. Best value at each size in red.</p>
+<p class="mut" id="swipe" style="font-size:14px;margin:0 0 6px">Scroll sideways to see every task.</p><div class="scroll"><table id="tbl"><thead><tr><th>Method</th><th class="num">Bits / weight</th><th class="num">Perplexity ↓</th><th class="num">HellaSwag</th><th class="num">ARC-Easy</th><th class="num">ARC-Chall.</th><th class="num">PIQA</th><th class="num">Winogrande</th><th class="num">Avg ↑</th></tr></thead><tbody></tbody></table></div>
 <p class="mut" style="margin-top:14px;font-size:15px">Perplexity differences under about 1% and task differences of 1 to 2 points are within noise at these sample sizes. The perplexity gaps against ik_llama.cpp at 2.8 bits (95% range 19–22%) and 3.3 bits (12–14%), and against llama.cpp at 3 bits (34–37%) and 4.25 bits (3.5–4.8%), are not, and neither is zfq's 2.8-point task lead at 2.8 bits (0.9–4.7).</p>
 </div></section>
 
@@ -182,26 +187,24 @@ footer{padding:28px max(5vw,16px);border-top:1px solid var(--line);font-size:15p
 <script>
 {
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// Benchmarks: null = still running
+// Benchmarks, from results/benchmarks.md: p = wikitext-2 PPL, t = [HellaSwag, ARC-Easy, ARC-Challenge, PIQA, Winogrande, average]
 const BENCH=[
- {g:"Unquantized",rows:[{m:"Qwen3-0.6B",f:"BF16",b:16,p:22.00,h:52.4}]},
- {g:"About 2.8 bits",rows:[{m:"zfq",f:"zfq2",b:2.80,p:30.40,h:46.3,z:1},{m:"ik_llama.cpp",f:"IQ2_KL",b:2.81,p:38.45,h:43.5}]},
- {g:"About 3 bits",rows:[{m:"zfq",f:"zfq2",b:3.01,p:27.07,h:47.6,z:1},{m:"llama.cpp",f:"IQ3_XXS",b:3.01,p:41.90,h:46.2}]},
- {g:"About 3.3 bits",rows:[{m:"zfq",f:"zfq2",b:3.26,p:25.45,h:49.6,z:1},{m:"ik_llama.cpp",f:"IQ3_KS",b:3.27,p:29.15,h:48.4}]},
- {g:"About 4 bits",rows:[{m:"zfq",f:"zfq2",b:4.05,p:23.13,h:51.5,z:1},{m:"ik_llama.cpp",f:"IQ4_KT",b:4.06,p:23.25,h:50.4}]},
- {g:"About 4.25 bits",rows:[{m:"zfq",f:"zfq2",b:4.24,p:22.79,h:51.5,z:1},{m:"llama.cpp",f:"IQ4_XS",b:4.25,p:23.77,h:52.0}]}
+ {g:"Unquantized",rows:[{m:"Qwen3-0.6B",f:"BF16",b:16,p:22.002,t:[47.8,56.4,32.8,69.4,55.8,52.4]}]},
+ {g:"About 2.8 bits",rows:[{m:"zfq",f:"zfq2",b:2.80,p:30.403,t:[46.4,43.0,26.4,60.6,55.2,46.3],z:1},{m:"ik_llama.cpp",f:"IQ2_KL",b:2.81,p:38.447,t:[44.8,39.6,21.8,62.0,49.4,43.5]}]},
+ {g:"About 3 bits",rows:[{m:"zfq",f:"zfq2",b:3.01,p:27.072,t:[44.2,47.2,27.2,65.2,54.4,47.6],z:1},{m:"llama.cpp",f:"IQ3_XXS",b:3.01,p:41.900,t:[45.8,44.2,27.8,62.0,51.2,46.2]}]},
+ {g:"About 3.3 bits",rows:[{m:"zfq",f:"zfq2",b:3.26,p:25.449,t:[48.0,51.2,29.2,66.2,53.4,49.6],z:1},{m:"ik_llama.cpp",f:"IQ3_KS",b:3.27,p:29.150,t:[46.2,48.8,29.4,63.4,54.2,48.4]}]},
+ {g:"About 4 bits",rows:[{m:"zfq",f:"zfq2",b:4.05,p:23.131,t:[48.6,55.2,30.0,69.8,54.0,51.5],z:1},{m:"ik_llama.cpp",f:"IQ4_KT",b:4.06,p:23.248,t:[47.8,51.4,30.8,68.2,53.6,50.4]}]},
+ {g:"About 4.25 bits",rows:[{m:"zfq",f:"zfq2",b:4.24,p:22.785,t:[45.8,55.0,30.4,68.6,57.8,51.5],z:1},{m:"llama.cpp",f:"IQ4_XS",b:4.25,p:23.771,t:[48.4,56.2,32.2,68.0,55.0,52.0]}]}
 ];
-const fmt=(v,d)=>v==null?'':v.toFixed(d);
 let html='',pend=0;
 for(const G of BENCH){
- html+=`<tr class="grp"><td colspan="5">${esc(G.g)}</td></tr>`;
- const ps=G.rows.map(r=>r.p).filter(v=>v!=null),hs=G.rows.map(r=>r.h).filter(v=>v!=null);
- const bp=G.rows.length>1&&ps.length>1?Math.min(...ps):null,bh=G.rows.length>1&&hs.length>1?Math.max(...hs):null;
+ html+=`<tr class="grp"><td colspan="9">${esc(G.g)}</td></tr>`;
+ const multi=G.rows.length>1;
+ const bp=Math.min(...G.rows.map(r=>r.p));
+ const bt=[0,1,2,3,4,5].map(i=>Math.max(...G.rows.map(r=>r.t[i])));
+ const mark=(v,best,txt)=>multi&&v===best?`<b>${txt}</b>`:txt;
  for(const r of G.rows){
-  const run=r.p==null;if(run)pend++;
-  const pc=run?'<span class="pend">running</span>':(r.p===bp?`<b>${fmt(r.p,2)}</b>`:fmt(r.p,2));
-  const hc=run?'':(r.h===bh?`<b>${fmt(r.h,1)}%</b>`:fmt(r.h,1)+'%');
-  html+=`<tr class="${r.z?'zfq':''}"><td>${esc(r.m)}</td><td>${esc(r.f)}</td><td class="num">${r.b==null?'':fmt(r.b,2)}</td><td class="num">${pc}</td><td class="num">${hc}</td></tr>`;
+  html+=`<tr class="${r.z?'zfq':''}"><td>${esc(r.m)}<small>${esc(r.f)}</small></td><td class="num">${r.b.toFixed(2)}</td><td class="num">${mark(r.p,bp,r.p.toFixed(3))}</td>${r.t.map((v,i)=>`<td class="num">${mark(v,bt[i],v.toFixed(1))}</td>`).join('')}</tr>`;
  }
 }
 document.querySelector('#tbl tbody').innerHTML=html;
